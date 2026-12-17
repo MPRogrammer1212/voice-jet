@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>جنگنده‌ی صوتی</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#17324d;font-family:Vazirmatn,Tahoma,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.p{position:fixed;left:10px;right:10px;background:#17324de0;border-radius:14px;padding:8px 12px;text-align:center}
+#top{top:calc(8px + env(safe-area-inset-top))}
+#bot{bottom:calc(8px + env(safe-area-inset-bottom))}
+#heard{min-height:1.5em}
+#log{min-height:1.5em;color:#ffd166;font-size:14px}
+#msg{font-size:12px;opacity:.8}
+#start{position:fixed;inset:0;border:0;background:#17324dee;color:#fff;font:inherit;font-size:20px;line-height:2.2;padding:24px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="p" id="top"></div>
+<div class="p" id="bot"><div id="heard">…</div><div id="log"></div><div id="msg"></div></div>
+<button id="start">برای شروع لمس کن 🎙️<br><small>ساعت ۱ تا ساعت ۱۲، شلیک، سریعتر، آرامتر، لغو / مجدد</small></button>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('c'),g=cv.getContext('2d');
+const WORLD=2400,EDGE=170,RELOAD=1000,TURN=150;
+const jet={x:1200,y:1200,h:0,target:0,speed:2};
+let bullets=[],lastShot=-1e9,running=false,audio,log=[],edge=false;
+const fa=n=>Number(n).toLocaleString('fa-IR',{useGrouping:false});
+const hourOf=a=>Math.round(a/30)%12||12;
+
+/* صدای کوتاه «هنوز آماده نیست» */
+function dryClick(){
+  if(!audio)return;
+  const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();
+  o.type='square';o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(90,t+.09);
+  v.gain.setValueAtTime(.18,t);v.gain.exponentialRampToValueAtTime(.001,t+.1);
+  o.connect(v).connect(audio.destination);o.start(t);o.stop(t+.11);
+}
+
+/* تبدیل متن شنیده‌شده به دستور */
+const NUM={'یک':1,'یه':1,'دو':2,'سه':3,'چهار':4,'چار':4,'پنج':5,'شش':6,'شیش':6,'هفت':7,'هشت':8,'نه':9,'ده':10,'یازده':11,'دوازده':12};
+function parse(text){
+  const s=text.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/آ/g,'ا').replace(/\u200c/g,' ')
+    .replace(/:00/g,'').replace(/[.,،!؟?]/g,' ').replace(/ساعت(?=\d)/g,'ساعت ')
+    .replace(/(سریع|تند) ?تر/g,'سریعتر').replace(/(ارام|اروم|اهسته|یواش) ?تر/g,'ارامتر');
+  const w=s.split(/\s+/).filter(Boolean),out=[];
+  for(let i=0;i<w.length;i++){
+    if(w[i]==='ساعت'){
+      const n=NUM[w[i+1]]||Number(w[i+1]);
+      if(n>=1&&n<=12){out.push(n);i++}
+    }else if(w[i]==='شلیک')out.push('fire');
+    else if(w[i]==='سریعتر')out.push('fast');
+    else if(w[i]==='ارامتر')out.push('slow');
+    else if(w[i]==='لغو'||w[i]==='مجدد')out.push('reset');
+  }
+  return out;
+}
+
+function note(t){log.unshift(t);log.length=Math.min(log.length,4);$('log').textContent=log.join(' | ')}
+function run(c){
+  if(typeof c==='number'){jet.target=(c%12)*30;edge=false;note('ساعت '+fa(c))}
+  else if(c==='fire'){
+    const now=performance.now();
+    if(now-lastShot<RELOAD){dryClick();note('در حال پر شدن');return}
+    lastShot=now;
+    const r=jet.h*Math.PI/180;
+    bullets.push({x:jet.x+Math.sin(r)*45,y:jet.y-Math.cos(r)*45,vx:Math.sin(r)*700,vy:-Math.cos(r)*700,life:1.1});
+    note('شلیک');
+  }else if(c==='reset'){jet.target=jet.h;note('لغو')}
+  else{jet.speed=Math.max(1,Math.min(5,jet.speed+(c==='fast'?1:-1)));note(c==='fast'?'سریعتر':'آرامتر')}
+}
+
+/* هر دستور فقط یک بار اجرا می‌شود، حتی وقتی متن لحظه‌ای تغییر می‌کند */
+let seen=[];
+function handle(i,text){
+  let st=seen[i];
+  if(!st){
+    const p=seen[i-1];
+    st=seen[i]=p&&text.startsWith(p.text)?{...p,done:{...p.done}}:{done:{},dir:''};
+  }
+  st.text=text;
+  let cmds=parse(text);
+  const count={};
+  cmds.forEach((c,k)=>{
+    if(typeof c==='number')return;
+    count[c]=(count[c]||0)+1;
+    if(count[c]>(st.done[c]||0)){
+      st.done[c]=count[c];
+      run(c);
+    }
+  });
+  const after=cmds.slice(cmds.lastIndexOf('reset')+1).filter(c=>typeof c==='number');
+  if(after.length){
+    const key=cmds.filter(c=>typeof c==='number').length+':'+after[after.length-1];
+    if(key!==st.dir){st.dir=key;run(after[after.length-1])}
+  }
+}
+
+function listen(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$('msg').textContent='این مرورگر تشخیص صدا ندارد. فایل را با Chrome باز کن.';return}
+  const rec=new SR();
+  rec.lang='fa-IR';rec.continuous=true;rec.interimResults=true;
+  let blocked=false;
+  rec.onstart=()=>{seen=[];$('msg').textContent='در حال گوش دادن'};
+  rec.onresult=e=>{
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript.trim();
+      $('heard').textContent=t;
+      handle(i,t);
+    }
+  };
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){blocked=true;$('msg').textContent='دسترسی میکروفون بسته است. اجازه بده و صفحه را دوباره باز کن.'}
+    else if(e.error==='network')$('msg').textContent='سرویس تشخیص صدا در دسترس نیست. اینترنت را بررسی کن.';
+  };
+  rec.onend=()=>{if(!blocked)setTimeout(()=>{try{rec.start()}catch(_){}},300)};
+  rec.start();
+}
+
+$('start').onclick=async()=>{
+  const btn=$('start'),fail=t=>{btn.disabled=false;btn.textContent=t+' (برای تلاش دوباره لمس کن)'};
+  if(!(window.SpeechRecognition||window.webkitSpeechRecognition))return fail('این مرورگر تشخیص صدا ندارد. فایل را در Chrome باز کن.');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return fail('در این حالت باز کردن صفحه، میکروفون در دسترس نیست. صفحه باید از آدرس https باز شود.');
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(AC&&!audio){audio=new AC();audio.resume()}
+  btn.disabled=true;btn.textContent='در انتظار اجازه‌ی میکروفون…';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    stream.getTracks().forEach(t=>t.stop());
+  }catch(e){
+    return fail(e.name==='NotFoundError'?'میکروفونی پیدا نشد.':'اجازه‌ی میکروفون داده نشد ('+e.name+'). از تنظیمات سایت در مرورگر اجازه بده، یا صفحه را از آدرس https باز کن.');
+  }
+  btn.remove();running=true;listen();
+};
+
+/* نقشه: درخت‌ها و برکه‌ها با جای ثابت */
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const trees=Array.from({length:110},()=>[80+rnd()*2240,80+rnd()*2240,10+rnd()*14]);
+const ponds=Array.from({length:7},()=>[250+rnd()*1900,250+rnd()*1900,60+rnd()*80]);
+
+function oval(x,y,rx,ry,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
+function poly(c,p){g.fillStyle=g.strokeStyle=c;g.lineWidth=8;g.lineJoin='round';g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fill();g.stroke()}
+
+function drawJet(){
+  oval(0,58,7,10+jet.speed*3,'#ffb347');
+  poly('#8fa6c4',[[0,-10],[52,22],[50,32],[0,30],[-50,32],[-52,22]]);
+  poly('#7890b0',[[0,22],[26,45],[24,51],[-24,51],[-26,45]]);
+  oval(0,0,19,52,'#c3d3ea');
+  oval(0,-45,7,10,'#ff7b8a');
+  oval(0,-16,13,21,'#35507a');
+  for(const s of[-1,1]){oval(s*5,-20,3.2,4.5,'#fff');oval(s*11,-9,3.5,2.5,'#ff9fb0');oval(s*51,26,4,13,'#ff7b8a')}
+}
+
+let W,H;
+function resize(){
+  const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;
+  cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize',resize);resize();
+
+let prev=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  if(running){
+    const x=jet.x,y=jet.y,t=jet.target*Math.PI/180,sx=Math.sin(t),sy=-Math.cos(t);
+    if((x<EDGE&&sx<-.01)||(x>WORLD-EDGE&&sx>.01)||(y<EDGE&&sy<-.01)||(y>WORLD-EDGE&&sy>.01)){
+      const a=Math.atan2(1200-x,y-1200)*180/Math.PI;
+      jet.target=(Math.round(a/30)*30+360)%360;edge=true;note('لبه‌ی نقشه، دور می‌زنم');
+    }
+    const diff=((jet.target-jet.h+540)%360)-180;
+    jet.h=(jet.h+Math.sign(diff)*Math.min(Math.abs(diff),TURN*dt)+360)%360;
+    const r=jet.h*Math.PI/180,v=jet.speed*45*dt;
+    jet.x=Math.max(20,Math.min(WORLD-20,jet.x+Math.sin(r)*v));
+    jet.y=Math.max(20,Math.min(WORLD-20,jet.y-Math.cos(r)*v));
+    bullets.forEach(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt});
+    bullets=bullets.filter(b=>b.life>0);
+  }
+  const k=Math.min(W,H)/620;
+  g.fillStyle='#17324d';g.fillRect(0,0,W,H);
+  g.save();g.translate(W/2,H/2);g.scale(k,k);
+  g.save();g.translate(-jet.x,-jet.y);
+  g.fillStyle='#8fd18b';g.fillRect(0,0,WORLD,WORLD);
+  g.strokeStyle='#ffffff55';g.lineWidth=2;g.beginPath();
+  for(let i=200;i<WORLD;i+=200){g.moveTo(i,0);g.lineTo(i,WORLD);g.moveTo(0,i);g.lineTo(WORLD,i)}
+  g.stroke();
+  ponds.forEach(p=>oval(p[0],p[1],p[2],p[2]*.65,'#69c3e8'));
+  trees.forEach(p=>{oval(p[0]+5,p[1]+7,p[2],p[2],'#0002');oval(p[0],p[1],p[2],p[2],'#3f9a5f')});
+  g.strokeStyle='#fff';g.lineWidth=14;g.strokeRect(0,0,WORLD,WORLD);
+  g.fillStyle='#17324d';g.textAlign='center';g.textBaseline='middle';g.font='bold 42px Tahoma';
+  [['شمال',1200,60],['جنوب',1200,2340],['غرب',80,1200],['شرق',2320,1200]].forEach(a=>g.fillText(...a));
+  bullets.forEach(b=>oval(b.x,b.y,7,7,'#ff5d5d'));
+  g.restore();
+  g.textAlign='center';g.textBaseline='middle';g.font='bold 19px Tahoma';
+  for(let n=1;n<=12;n++){
+    const a=n*Math.PI/6,x=Math.sin(a)*170,y=-Math.cos(a)*170,on=n===hourOf(jet.target);
+    oval(x,y,17,17,on?'#ffd166':'#17324d99');g.fillStyle=on?'#17324d':'#fff';g.fillText(fa(n),x,y+1);
+  }
+  g.rotate(jet.h*Math.PI/180);drawJet();g.restore();
+  const left=Math.max(0,RELOAD-(now-lastShot))/1000;
+  const hud=`سرعت ${fa(jet.speed)} از ۵ | جهت: ساعت ${fa(hourOf(jet.target))} | ${left?'پر شدن…':'آماده‌ی شلیک'}${edge?' | لبه‌ی نقشه':''}`;
+  if($('top').textContent!==hud)$('top').textContent=hud;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
