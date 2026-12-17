@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07131e">
+<title>اسکادران — نبرد هوایی</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{--bg:#06111b;--panel:#0d1d2a;--line:#294354;--muted:#91a9b8;--white:#edf6f8;--cyan:#64e4df;--red:#ff727a;--gold:#ffd278}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white);font-family:Vazirmatn,system-ui,sans-serif}
+body{background:radial-gradient(ellipse at 50% -10%,#1d4051 0,#0a1a27 45%,#050d15 100%);overflow-x:hidden}
+button,select{font:inherit}button{cursor:pointer;color:var(--white);border:1px solid #3c6677;background:#174253;border-radius:10px;padding:11px 16px;font-weight:700;transition:.18s}button:hover:not(:disabled){background:#205b6b;transform:translateY(-1px)}button:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.screen{display:none;min-height:100vh}.screen.active{display:flex}
+#setup{align-items:center;justify-content:center;padding:24px}
+.setup-shell{width:min(1060px,100%);display:grid;grid-template-columns:1.05fr .95fr;border:1px solid #284353;border-radius:22px;overflow:hidden;background:#0b1a26eF;box-shadow:0 30px 100px #0008}
+.hero{min-height:620px;position:relative;overflow:hidden;background:linear-gradient(180deg,#07172322,#06111b),url('https://images.unsplash.com/photo-1517976487492-5750f3195933?auto=format&fit=crop&w=1400&q=85') center/cover}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 30%,#091925 100%),linear-gradient(0deg,#07131e 0%,transparent 55%)}
+.hero-copy{position:absolute;z-index:1;right:34px;bottom:36px;max-width:440px}.eyebrow{letter-spacing:3px;color:var(--cyan);font-size:11px;font-weight:800}.hero h1{font-size:clamp(34px,5vw,58px);line-height:1.1;margin:12px 0}.hero p{color:#c0d0d8;line-height:2;margin:0}
+.setup-content{padding:34px;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:1.5px}
+.brand-mark{width:34px;height:34px;border:1px solid #4d8994;border-radius:10px;display:grid;place-items:center;background:#143541}
+.setup-content h2{font-size:25px;margin:0}.desc{color:var(--muted);font-size:13px;line-height:1.9;margin-top:-12px}
+.field label{display:block;color:#b8cbd3;font-size:13px;margin-bottom:8px}.choices{display:flex;gap:8px}.choice{flex:1;background:#0a1924;border:1px solid #294352;border-radius:10px;padding:11px 7px;text-align:center;color:#a9bdc7;font-size:13px;cursor:pointer}.choice.selected{border-color:var(--cyan);background:#12333c;color:#f2ffff;box-shadow:inset 0 0 0 1px #64e4df33}.choice small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+#enemyCount{width:100%;accent-color:var(--cyan)}.countline{display:flex;justify-content:space-between;align-items:center}.countvalue{color:var(--cyan);font-size:23px;font-weight:800}
+.mic-card{border:1px solid #2c4b5a;background:#091923;border-radius:13px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.mic-title{font-weight:700;font-size:14px}.mic-desc{font-size:11px;color:var(--muted);line-height:1.7;margin-top:3px}.mic-status{grid-column:1/-1;font-size:12px;color:var(--gold);padding-top:5px}.mic-status.good{color:var(--cyan)}.mic-status.bad{color:var(--red)}
+.primary{width:100%;padding:14px;background:linear-gradient(100deg,#16727a,#1c5367);border-color:#4b9da1;font-size:16px}.fineprint{font-size:10px;color:#718a99;line-height:1.8;text-align:center}
+#gameScreen{flex-direction:column;padding:12px;gap:10px;max-width:1500px;margin:auto;width:100%;height:100vh;min-height:520px}
+.game-top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:42px}.game-title{font-size:13px;font-weight:800;letter-spacing:1px;color:#d9e8ed}.game-title span{color:var(--cyan)}
+.hud{display:flex;gap:7px;flex-wrap:wrap}.hud-item{border:1px solid #2a4655;background:#0a1a26d9;border-radius:8px;padding:6px 10px;font-size:11px;color:#9eb4c0}.hud-item b{color:#effcff;margin-right:4px}
+.viewport{position:relative;flex:1;min-height:0;border:1px solid #315161;border-radius:15px;overflow:hidden;background:#07151e;box-shadow:0 18px 60px #0007}
+canvas{display:block;width:100%;height:100%}
+.game-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px}
+.command-state{display:flex;align-items:center;gap:9px;color:#a9bdc7;font-size:12px}.live-dot{width:9px;height:9px;border-radius:50%;background:#687b86}.live-dot.on{background:#65e5b3;box-shadow:0 0 12px #65e5b3}
+.last-command{color:var(--cyan);font-weight:700}
+.game-actions{display:flex;gap:7px}.small-btn{padding:8px 12px;font-size:11px;background:#102b38}
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#06111bcc;backdrop-filter:blur(5px);z-index:5}.overlay.show{display:flex}.overlay-card{width:min(360px,90%);padding:24px;text-align:center;border:1px solid #365667;background:#0d202d;border-radius:16px}.overlay-card h3{margin:0 0 8px}.overlay-card p{color:var(--muted);font-size:12px;line-height:1.8}
+#toast{position:absolute;z-index:4;bottom:16px;left:50%;transform:translateX(-50%);background:#071722ed;border:1px solid #426373;border-radius:9px;padding:8px 14px;font-size:12px;white-space:nowrap;opacity:0;transition:.2s;pointer-events:none}#toast.show{opacity:1}
+@media(max-width:800px){.setup-shell{grid-template-columns:1fr}.hero{min-height:230px}.hero-copy{right:22px;bottom:20px}.hero h1{font-size:35px}.hero p{font-size:12px}.setup-content{padding:23px}.setup-content h2{font-size:22px}#gameScreen{padding:7px}.game-top{align-items:flex-start;flex-direction:column}.game-bottom{align-items:flex-start;flex-direction:column}.viewport{min-height:320px}}
+@media(max-height:700px) and (min-width:801px){.hero{min-height:540px}.setup-content{padding:24px;gap:14px}}
+</style>
+</head>
+<body>
+<section id="setup" class="screen active">
+ <div class="setup-shell">
+  <div class="hero"><div class="hero-copy"><div class="eyebrow">AIR COMBAT SIMULATION</div><h1>اسکادران</h1><p>فرماندهی جنگنده در یک نبرد هوایی پویا. جهت را اعلام کن، سرعت را تنظیم کن و در آسمان زنده بمان.</p></div></div>
+  <div class="setup-content">
+   <div class="brand"><div class="brand-mark">✦</div> FLIGHT SYSTEMS / 01</div>
+   <h2>آماده‌سازی مأموریت</h2>
+   <div class="desc">پیش از ورود به میدان، شرایط نبرد و ارتباط صوتی را تنظیم کن.</div>
+   <div class="field"><label>درجه دشواری دشمنان</label><div class="choices" id="difficultyChoices">
+    <div class="choice" data-value="easy">آسان<small>واکنش آهسته‌تر</small></div>
+    <div class="choice selected" data-value="medium">متوسط<small>تعادل نبرد</small></div>
+    <div class="choice" data-value="hard">سخت<small>تعقیب تهاجمی</small></div>
+   </div></div>
+   <div class="field"><div class="countline"><label for="enemyCount">تعداد جنگنده‌های دشمن</label><span class="countvalue" id="countLabel">۵</span></div><input id="enemyCount" type="range" min="1" max="8" value="5"></div>
+   <div class="mic-card">
+    <div><div class="mic-title">ارتباط صوتی خلبان</div><div class="mic-desc">برای دریافت فرمان‌ها، دسترسی میکروفون و پشتیبانی تشخیص گفتار فارسی لازم است.</div></div>
+    <button id="micSetup">فعال‌سازی میکروفون</button>
+    <div id="micStatus" class="mic-status">● میکروفون هنوز بررسی نشده است.</div>
+   </div>
+   <button id="startBtn" class="primary" disabled>ابتدا میکروفون را فعال کن ←</button>
+   <div class="fineprint">فرمان‌ها: «ساعت ۱ تا ۱۲»، «سرعت افزایش»، «سرعت کاهش» و «شلیک»<br>برای تشخیص گفتار، مرورگر باید از Speech Recognition فارسی پشتیبانی کند.</div>
+  </div>
+ </div>
+</section>
+<section id="gameScreen" class="screen">
+ <div class="game-top">
+  <div class="game-title">اسکادران <span>/ میدان نبرد</span></div>
+  <div class="hud">
+   <div class="hud-item">دشمنان <b id="enemyHud">۵</b></div>
+   <div class="hud-item">سرعت <b id="speedHud">۳ / ۵</b></div>
+   <div class="hud-item">اصابت <b id="hitHud">۰</b></div>
+   <div class="hud-item">زمان <b id="timeHud">۰۰:۰۰</b></div>
+  </div>
+ </div>
+ <div class="viewport">
+  <canvas id="game"></canvas>
+  <div id="toast"></div>
+  <div class="overlay" id="pauseOverlay"><div class="overlay-card"><h3>مأموریت متوقف شد</h3><p>برای ادامه پرواز آماده‌ای؟</p><button id="resumeBtn">ادامه مأموریت</button><button id="exitBtn" class="small-btn" style="margin-top:8px">بازگشت به آماده‌سازی</button></div></div>
+  <div class="overlay" id="endOverlay"><div class="overlay-card"><h3>پایان درگیری</h3><p id="endText">همه اهداف از بین رفتند.</p><button id="againBtn">نبرد دوباره</button><button id="menuBtn" class="small-btn" style="margin-top:8px">منوی اصلی</button></div></div>
+ </div>
+ <div class="game-bottom">
+  <div class="command-state"><span class="live-dot on" id="liveDot"></span><span id="voiceState">گوش‌به‌فرمان</span><span> | آخرین فرمان: </span><span id="lastCommand" class="last-command">—</span></div>
+  <div class="game-actions"><button id="pauseBtn" class="small-btn">Ⅱ توقف</button><button id="backBtn" class="small-btn">خروج از نبرد</button></div>
+ </div>
+</section>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const canvas=$('game'),ctx=canvas.getContext('2d');
+let difficulty='medium',enemyCount=5,micStream=null,recognition=null,speechSupported=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+let micReady=false,gameActive=false,paused=false,player,enemies=[],shots=[],enemyShots=[],effects=[],speed=3,hits=0,elapsed=0,lastFrame=0,worldTime=0,raf=0,toastTimer,recognitionWanted=false,recognitionStarting=false;
+const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),norm=a=>(a%TAU+TAU)%TAU,adiff=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),rand=(a,b)=>a+Math.random()*(b-a);
+let vw=960,vh=600,dpr=1;
+function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;dpr=Math.min(devicePixelRatio||1,2);vw=r.width;vh=r.height;canvas.width=Math.round(vw*dpr);canvas.height=Math.round(vh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+new ResizeObserver(resize).observe(canvas);
+function status(text,type=''){const el=$('micStatus');el.textContent=text;el.className='mic-status '+type}
+function toast(text){const el=$('toast');el.textContent=text;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1500)}
+$('difficultyChoices').addEventListener('click',e=>{const c=e.target.closest('.choice');if(!c)return;difficulty=c.dataset.value;document.querySelectorAll('.choice').forEach(x=>x.classList.toggle('selected',x===c))});
+$('enemyCount').oninput=e=>{$('countLabel').textContent=e.target.value;enemyCount=+e.target.value};
+async function enableMic(){
+ $('micSetup').disabled=true;$('micSetup').textContent='در حال بررسی…';
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('این مرورگر دسترسی امن به میکروفون را فراهم نمی‌کند. صفحه را با HTTPS باز کن.');
+  micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(!speechSupported)throw new Error('میکروفون مجاز شد، اما مرورگر قابلیت تشخیص گفتار را ندارد. از نسخه به‌روز Chrome یا Edge استفاده کن.');
+  micReady=true;status('✓ میکروفون مجاز است و تشخیص گفتار در دسترس است.','good');
+  $('micSetup').textContent='✓ میکروفون آماده است';$('startBtn').disabled=false;$('startBtn').textContent='شروع مأموریت ←';
+ }catch(err){
+  micReady=false;status('✕ '+(err.message||'دسترسی به میکروفون ناموفق بود.'),'bad');
+  $('micSetup').disabled=false;$('micSetup').textContent='تلاش دوباره';$('startBtn').disabled=true;
+ }
+}
+$('micSetup').onclick=enableMic;
+function initBattle(){
+ player={x:vw/2,y:vh/2,a:-Math.PI/2,target:-Math.PI/2};speed=3;hits=0;elapsed=0;worldTime=0;shots=[];enemyShots=[];effects=[];
+ enemies=[];
+ for(let i=0;i<enemyCount;i++){let a=rand(0,TAU),r=rand(Math.min(vw,vh)*.34,Math.min(vw,vh)*.62);enemies.push({x:vw/2+Math.cos(a)*r,y:vh/2+Math.sin(a)*r,a:norm(a+Math.PI),target:0,phase:rand(0,TAU),kind:i%3,fire:rand(1.2,3),alive:true})}
+ updateHud();
+}
+function beginRecognition(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR)return;
+ try{
+  recognition=new SR();recognition.lang='fa-IR';recognition.continuous=true;recognition.interimResults=false;recognition.maxAlternatives=1;
+  recognition.onstart=()=>{recognitionStarting=false;$('voiceState').textContent='گوش‌به‌فرمان';$('liveDot').classList.add('on')};
+  recognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)handleCommand(e.results[i][0].transcript)}};
+  recognition.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){recognitionWanted=false;$('voiceState').textContent='دسترسی صوتی مسدود شد';$('liveDot').classList.remove('on');toast('مجوز تشخیص گفتار رد شد')}};
+  recognition.onend=()=>{recognitionStarting=false;if(recognitionWanted&&gameActive&&!paused){setTimeout(()=>{if(recognitionWanted&&gameActive&&!paused)startRecognition()},450)}else{$('liveDot').classList.remove('on')}};
+  startRecognition();
+ }catch(e){$('voiceState').textContent='خطا در راه‌اندازی صدا'}
+}
+function startRecognition(){if(!recognition||recognitionStarting)return;try{recognitionStarting=true;recognition.start()}catch(e){recognitionStarting=false}}
+function stopRecognition(){recognitionWanted=false;try{recognition?.stop()}catch(e){}}
+function enterGame(){
+ if(!micReady){toast('ابتدا میکروفون را فعال کن');return}
+ $('setup').classList.remove('active');$('gameScreen').classList.add('active');resize();initBattle();
+ gameActive=true;paused=false;recognitionWanted=true;beginRecognition();$('pauseOverlay').classList.remove('show');$('endOverlay').classList.remove('show');
+ cancelAnimationFrame(raf);lastFrame=performance.now();raf=requestAnimationFrame(loop);
+}
+function leaveGame(){
+ gameActive=false;stopRecognition();cancelAnimationFrame(raf);$('gameScreen').classList.remove('active');$('setup').classList.add('active');
+}
+function handleCommand(raw){
+ let s=(raw||'').trim().toLowerCase().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+ if(!s)return;$('lastCommand').textContent=raw;
+ if(s.includes('شلیک')||s.includes('آتش')||s.includes('fire')){fire();toast('شلیک!');return}
+ if(s.includes('سرعت')&&(s.includes('افزایش')||s.includes('زیاد')||s.includes('بیشتر'))){speed=clamp(speed+1,1,5);toast('سرعت '+speed+' از ۵');updateHud();return}
+ if(s.includes('سرعت')&&(s.includes('کاهش')||s.includes('کم')||s.includes('آهسته'))){speed=clamp(speed-1,1,5);toast('سرعت '+speed+' از ۵');updateHud();return}
+ const m=s.match(/(?:ساعت\s*)?(\d{1,2})/);if(m){const h=+m[1];if(h>=1&&h<=12){player.target=norm(-Math.PI/2+(h-12)*Math.PI/6);toast('تغییر مسیر: ساعت '+h);return}}
+}
+function fire(){if(!gameActive||paused)return;const v=530;shots.push({x:player.x+Math.cos(player.a)*24,y:player.y+Math.sin(player.a)*24,vx:Math.cos(player.a)*v,vy:Math.sin(player.a)*v,life:1.4});for(let i=0;i<5;i++)effects.push({x:player.x+Math.cos(player.a)*24,y:player.y+Math.sin(player.a)*24,vx:rand(-45,45),vy:rand(-45,45),life:.16})}
+function enemyFire(e){const a=Math.atan2(player.y-e.y,player.x-e.x),v=difficulty==='hard'?245:difficulty==='medium'?205:165;enemyShots.push({x:e.x+Math.cos(a)*18,y:e.y+Math.sin(a)*18,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:2.2})}
+function rotate(o,dt,rate){o.a=norm(o.a+clamp(adiff(o.a,o.target),-rate*dt,rate*dt))}
+function update(dt){
+ if(!gameActive||paused)return;elapsed+=dt;worldTime+=dt;
+ rotate(player,dt,1.8);
+ const velocity=70+speed*27,dx=Math.cos(player.a)*velocity*dt,dy=Math.sin(player.a)*velocity*dt;
+ // Camera movement: player remains centered while the world scrolls underneath.
+ for(const e of enemies){e.x-=dx;e.y-=dy}
+ for(const b of enemyShots){b.x-=dx;b.y-=dy}
+ for(const b of shots){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt}
+ for(const b of enemyShots){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt}
+ for(const p of effects){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
+ shots=shots.filter(b=>b.life>0&&b.x>-30&&b.x<vw+30&&b.y>-30&&b.y<vh+30);
+ enemyShots=enemyShots.filter(b=>b.life>0&&b.x>-30&&b.x<vw+30&&b.y>-30&&b.y<vh+30);
+ effects=effects.filter(p=>p.life>0);
+ const cfg=difficulty==='easy'?{turn:1.0,rate:.72,range:Math.min(vw,vh)*.43,fire:3.0}:difficulty==='medium'?{turn:1.4,rate:1.05,range:Math.min(vw,vh)*.55,fire:2.2}:{turn:1.9,rate:1.4,range:Math.min(vw,vh)*.68,fire:1.55};
+ for(const e of enemies){
+  const vx=player.x-e.x,vy=player.y-e.y,dist=Math.hypot(vx,vy),bearing=Math.atan2(vy,vx);
+  e.target=norm(bearing+(e.kind===1?-.22:e.kind===2?.22:0)+Math.sin(worldTime*.7+e.phase)*.12);
+  rotate(e,dt,cfg.turn);const v=(dist>cfg.range?120:dist<125?72:94)*cfg.rate;
+  e.x+=Math.cos(e.a)*v*dt;e.y+=Math.sin(e.a)*v*dt;
+  if(e.x<-60)e.x=vw+50;if(e.x>vw+60)e.x=-50;if(e.y<-60)e.y=vh+50;if(e.y>vh+60)e.y=-50;
+  e.fire-=dt;if(e.fire<=0&&dist<cfg.range+120&&Math.abs(adiff(e.a,bearing))<.8){enemyFire(e);e.fire=cfg.fire*rand(.8,1.25)}
+ }
+ for(const b of shots){for(const e of enemies){if(e.alive&&Math.hypot(b.x-e.x,b.y-e.y)<18){e.alive=false;b.life=0;hits++;for(let i=0;i<22;i++)effects.push({x:e.x,y:e.y,vx:rand(-120,120),vy:rand(-120,120),life:rand(.25,.65)});break}}}
+ enemies=enemies.filter(e=>e.alive);
+ if(!enemies.length){gameActive=false;stopRecognition();$('endText').textContent='تمام اهداف دشمن منهدم شدند. تعداد اصابت: '+hits;$('endOverlay').classList.add('show')}
+ updateHud();
+}
+function updateHud(){$('enemyHud').textContent=enemies.length;$('speedHud').textContent=speed+' / ۵';$('hitHud').textContent=hits;const m=Math.floor(elapsed/60),s=Math.floor(elapsed%60);$('timeHud').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function jet(x,y,a,enemy=false){
+ ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.shadowBlur=enemy?9:15;ctx.shadowColor=enemy?'#ff6975':'#63e2df';
+ ctx.fillStyle=enemy?'#d36a70':'#a0e9e5';ctx.strokeStyle=enemy?'#ffc0b7':'#efffff';ctx.lineWidth=1.3;
+ ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(7,-7);ctx.lineTo(25,7);ctx.lineTo(23,13);ctx.lineTo(6,9);ctx.lineTo(4,19);ctx.lineTo(10,24);ctx.lineTo(0,21);ctx.lineTo(-10,24);ctx.lineTo(-4,19);ctx.lineTo(-6,9);ctx.lineTo(-23,13);ctx.lineTo(-25,7);ctx.lineTo(-7,-7);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.shadowBlur=0;ctx.fillStyle=enemy?'#642f3a':'#17606a';ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(4,5);ctx.lineTo(0,13);ctx.lineTo(-4,5);ctx.closePath();ctx.fill();ctx.restore()
+}
+function draw(){
+ ctx.clearRect(0,0,vw,vh);ctx.fillStyle='#0a1c26';ctx.fillRect(0,0,vw,vh);
+ const spacing=72,ox=(worldTime*32)%spacing,oy=(worldTime*17)%spacing;
+ ctx.strokeStyle='#183643';ctx.lineWidth=1;
+ for(let x=-spacing+ox;x<vw+spacing;x+=spacing){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,vh);ctx.stroke()}
+ for(let y=-spacing+oy;y<vh+spacing;y+=spacing){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(vw,y);ctx.stroke()}
+ // drifting terrain islands and cloud shadows
+ for(let i=0;i<16;i++){const x=((i*173-worldTime*(22+i%3*5))%(vw+180)+vw+180)%(vw+180)-90,y=(i*127+Math.sin(worldTime*.2+i)*18)%(vh+100)-50;ctx.fillStyle=i%2?'#153441':'#183946';ctx.beginPath();ctx.ellipse(x,y,27+(i%4)*9,14+(i%3)*7,.35,0,TAU);ctx.fill();ctx.strokeStyle='#28505b';ctx.stroke()}
+ // radar arcs
+ ctx.strokeStyle='#28515b88';ctx.setLineDash([3,8]);ctx.beginPath();ctx.arc(vw/2,vh/2,Math.min(vw,vh)*.25,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(vw/2,vh/2,Math.min(vw,vh)*.42,0,TAU);ctx.stroke();ctx.setLineDash([]);
+ for(const e of enemies){jet(e.x,e.y,e.a,true);ctx.fillStyle='#ff777d';ctx.fillRect(e.x-13,e.y-29,26,2)}
+ for(const b of shots){ctx.fillStyle='#ffe19a';ctx.shadowBlur=12;ctx.shadowColor='#ffd278';ctx.beginPath();ctx.arc(b.x,b.y,3,0,TAU);ctx.fill();ctx.shadowBlur=0}
+ for(const b of enemyShots){ctx.fillStyle='#ff6873';ctx.beginPath();ctx.arc(b.x,b.y,3,0,TAU);ctx.fill()}
+ for(const p of effects){ctx.globalAlpha=clamp(p.life*2.5,0,1);ctx.fillStyle='#ffd278';ctx.fillRect(p.x,p.y,3,3);ctx.globalAlpha=1}
+ ctx.strokeStyle='#64e4df66';ctx.beginPath();ctx.moveTo(vw/2,vh/2);ctx.lineTo(vw/2+Math.cos(player.a)*60,vh/2+Math.sin(player.a)*60);ctx.stroke();jet(vw/2,vh/2,player.a,false);
+}
+function loop(t){const dt=Math.min(.04,(t-lastFrame)/1000||0);lastFrame=t;update(dt);draw();if(gameActive)raf=requestAnimationFrame(loop)}
+$('startBtn').onclick=enterGame;
+$('pauseBtn').onclick=()=>{if(!gameActive)return;paused=true;stopRecognition();$('pauseOverlay').classList.add('show');$('liveDot').classList.remove('on')};
+$('resumeBtn').onclick=()=>{paused=false;$('pauseOverlay').classList.remove('show');recognitionWanted=true;startRecognition();lastFrame=performance.now();raf=requestAnimationFrame(loop)};
+$('backBtn').onclick=leaveGame;$('exitBtn').onclick=leaveGame;
+$('againBtn').onclick=()=>{ $('endOverlay').classList.remove('show');enterGame()};$('menuBtn').onclick=leaveGame;
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&gameActive&&!paused)$('pauseBtn').click()});
+})();
+</script>
+</body></html>
